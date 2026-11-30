@@ -10,6 +10,7 @@ export * from './vector-index';
 export * from './embedding-engine';
 export * from './elasticsearch-dsl';
 export * from './outcome-predictor';
+export * from './genai-metrics';
 
 // NOTE: IndexBuilder is intentionally NOT exported here. It imports node:fs,
 // which breaks browser bundling for a library whose entire premise is running
