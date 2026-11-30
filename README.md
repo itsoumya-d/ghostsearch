@@ -598,6 +598,40 @@ tests are reproducible from this repository; longevity and battle-testing are no
 
 ---
 
+## 🔬 Statistical Outcome & Consequence Predictor
+
+GhostSearch provides scientific analysis and mathematical models to evaluate query selectivity, calculate term entropy, and forecast index scaling consequences before client execution.
+
+### Query Outcome Prediction
+
+```typescript
+import { predictQueryOutcome } from 'ghostsearch';
+
+const stats = {
+  totalDocuments: 1000,
+  totalTerms: 50000,
+  termFrequencies: { 'distributed': 850, 'systems': 600 }
+};
+
+const prediction = predictQueryOutcome(stats, 'distributed systems');
+// { query: 'distributed systems', termEntropy: 0.1245, selectivity: 0.0051, predictedRecallRisk: 'low', termsAnalyzed: 2 }
+```
+
+### System Design Consequence Estimation
+
+Predicts client-side memory footprint and index scaling consequences across document volumes:
+
+```typescript
+import { analyzeSystemConsequence } from 'ghostsearch';
+
+const consequence = analyzeSystemConsequence(10000, 2048);
+// { documentCount: 10000, avgDocLengthBytes: 2048, estimatedIndexMemoryBytes: 27970000, scalingFactor: 1.0116 }
+```
+
+Limits: Selectivity estimates assume independent term distribution across documents. Memory projections assume standard UTF-8 text with average token lengths.
+
+---
+
 ## ❓ FAQ
 
 **Q: How large can the index be?**
