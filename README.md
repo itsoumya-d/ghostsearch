@@ -632,6 +632,79 @@ Limits: Selectivity estimates assume independent term distribution across docume
 
 ---
 
+## 📊 GenAI Observability Metrics
+
+GhostSearch includes a lightweight, in-process observability layer for monitoring GenAI calls that augment search results — covering usage, cost, reliability, agent-execution and adoption signals with no network dependency.
+
+### What it does
+
+- Records every GenAI operation (embedding, rerank, summarise, agent-step, eval) as a typed span
+- Aggregates into summary metrics: error rate, p95 latency, token totals, estimated cost, unique traces, adoption windows
+- Works fully in-process — no telemetry endpoint, no API key required
+
+### Runnable example
+
+```typescript
+import { GenAIMetricsCollector, summariseGenAIMetrics } from 'ghostsearch';
+
+// 1. Collector with 1-minute adoption windows
+const metrics = new GenAIMetricsCollector(60_000);
+
+// 2. Register optional per-model pricing (USD-cents per 1 000 tokens)
+metrics.registerModelPricing('text-embedding-3-small', {
+  inputPer1kCents: 0.002,
+  outputPer1kCents: 0,
+});
+
+// 3. Record a span after each GenAI call
+metrics.record({
+  traceId: 'req-abc123',
+  startedAt: Date.now(),
+  durationMs: 87,
+  kind: 'embedding',
+  model: 'text-embedding-3-small',
+  inputTokens: 512,
+  outputTokens: 0,
+  success: true,
+});
+
+metrics.record({
+  traceId: 'req-abc123',
+  startedAt: Date.now(),
+  durationMs: 310,
+  kind: 'rerank',
+  model: 'text-embedding-3-small',
+  inputTokens: 1024,
+  outputTokens: 0,
+  success: false,
+  errorCode: 'TIMEOUT',
+});
+
+// 4. Get a summary at any time
+const summary = metrics.summarise();
+console.log(summary);
+// {
+//   totalSpans: 2, successCount: 1, errorCount: 1, errorRate: 0.5,
+//   totalInputTokens: 1536, estimatedCostUSDCents: 0.003072,
+//   avgDurationMs: 198.5, p95DurationMs: 310,
+//   uniqueTraces: 1, agentStepCount: 0, adoptionWindowsFilled: 1,
+//   byKind: { embedding: 1, rerank: 1 }
+// }
+
+// 5. One-shot functional API for pre-collected span arrays
+const s = summariseGenAIMetrics(spansFromLog, {
+  'gpt-4o': { inputPer1kCents: 5, outputPer1kCents: 15 },
+});
+```
+
+### Limits
+
+- Cost estimates require explicit `registerModelPricing` calls; unregistered models contribute \$0 to cost totals.
+- `adoptionWindowsFilled` counts distinct `windowMs`-sized buckets — not calendar minutes unless `windowMs = 60_000`.
+- Span storage is in-process memory only; call `collector.clear()` to reset between measurement periods.
+
+---
+
 ## ❓ FAQ
 
 **Q: How large can the index be?**
