@@ -324,4 +324,31 @@ declare class GhostWorker<T extends GhostDocument> {
     search(query: string, options?: SearchOptions): Promise<SearchResult<T>>;
 }
 
-export { DEFAULT_WORKER_TIMEOUT_MS, type ElasticsearchBoolQuery, type ElasticsearchMatchQuery, type ElasticsearchMultiMatchQuery, type ElasticsearchQueryPayload, type ElasticsearchRangeQuery, type ElasticsearchTermQuery, type ElasticsearchTermsQuery, EmbeddingEngine, type EmbeddingEngineOptions, type EmbeddingResult, GhostDocument, GhostSearch, GhostSearchOptions, GhostWorker, type HybridSearchResult, type ParsedElasticsearchQuery, SearchOptions, SearchResult, type SemanticSearchOptions, type VectorEntry, VectorIndex, type VectorIndexOptions, type VectorSearchResult, formatQueryDSLSummary, parseElasticsearchDSL };
+interface CorpusStats {
+    totalDocuments: number;
+    totalTerms: number;
+    termFrequencies: Record<string, number>;
+}
+interface QueryOutcomePrediction {
+    query: string;
+    termEntropy: number;
+    selectivity: number;
+    predictedRecallRisk: 'low' | 'moderate' | 'high';
+    termsAnalyzed: number;
+}
+interface SystemDesignConsequence {
+    documentCount: number;
+    avgDocLengthBytes: number;
+    estimatedIndexMemoryBytes: number;
+    scalingFactor: number;
+}
+/**
+ * Predicts search query outcomes using statistical term entropy and document selectivity models.
+ */
+declare function predictQueryOutcome(stats: CorpusStats, query: string): QueryOutcomePrediction;
+/**
+ * Calculates mathematical consequences of corpus scale on client-side memory footprint and index performance.
+ */
+declare function analyzeSystemConsequence(documentCount: number, avgDocBytes: number): SystemDesignConsequence;
+
+export { type CorpusStats, DEFAULT_WORKER_TIMEOUT_MS, type ElasticsearchBoolQuery, type ElasticsearchMatchQuery, type ElasticsearchMultiMatchQuery, type ElasticsearchQueryPayload, type ElasticsearchRangeQuery, type ElasticsearchTermQuery, type ElasticsearchTermsQuery, EmbeddingEngine, type EmbeddingEngineOptions, type EmbeddingResult, GhostDocument, GhostSearch, GhostSearchOptions, GhostWorker, type HybridSearchResult, type ParsedElasticsearchQuery, type QueryOutcomePrediction, SearchOptions, SearchResult, type SemanticSearchOptions, type SystemDesignConsequence, type VectorEntry, VectorIndex, type VectorIndexOptions, type VectorSearchResult, analyzeSystemConsequence, formatQueryDSLSummary, parseElasticsearchDSL, predictQueryOutcome };
