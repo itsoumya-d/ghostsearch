@@ -1,0 +1,42 @@
+{
+  "version": "1.0.0",
+  "passThreshold": 80,
+  "checks": [
+    {
+      "id": "hits_array",
+      "name": "Hits Array Valid",
+      "weight": 20,
+      "description": "hits must be an array"
+    },
+    {
+      "id": "total_hits_count",
+      "name": "Total Hits Consistent",
+      "weight": 20,
+      "description": "totalHits must be a non-negative integer >= hits.length"
+    },
+    {
+      "id": "query_time_positive",
+      "name": "Query Time Positive",
+      "weight": 15,
+      "description": "queryTimeMs must be a non-negative number"
+    },
+    {
+      "id": "hit_id_present",
+      "name": "Hit IDs Defined",
+      "weight": 15,
+      "description": "Each hit must have a non-empty string id"
+    },
+    {
+      "id": "hit_score_bounded",
+      "name": "Hit Scores Bounded",
+      "weight": 15,
+      "description": "Each hit score must be a number between 0 and 1"
+    },
+    {
+      "id": "document_object",
+      "name": "Document Present",
+      "weight": 15,
+      "description": "Each hit document must be a non-null object"
+    }
+  ]
+}
