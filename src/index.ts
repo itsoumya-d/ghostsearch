@@ -12,6 +12,7 @@ export * from './elasticsearch-dsl';
 export * from './outcome-predictor';
 export * from './genai-metrics';
 export * from './verify-repair';
+export * from './query-diagnostics';
 
 // NOTE: IndexBuilder is intentionally NOT exported here. It imports node:fs,
 // which breaks browser bundling for a library whose entire premise is running

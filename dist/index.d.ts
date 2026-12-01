@@ -521,4 +521,56 @@ declare class VerifyRepairLoop<T = any> {
     clearAuditLedger(): void;
 }
 
-export { type CorpusStats, DEFAULT_RUBRIC, DEFAULT_WORKER_TIMEOUT_MS, type ElasticsearchBoolQuery, type ElasticsearchMatchQuery, type ElasticsearchMultiMatchQuery, type ElasticsearchQueryPayload, type ElasticsearchRangeQuery, type ElasticsearchTermQuery, type ElasticsearchTermsQuery, EmbeddingEngine, type EmbeddingEngineOptions, type EmbeddingResult, type GenAICallKind, GenAIMetricsCollector, type GenAIMetricsSummary, type GenAISpan, GhostDocument, GhostSearch, GhostSearchOptions, GhostWorker, type HybridSearchResult, type ModelPricing, type ParsedElasticsearchQuery, type QueryOutcomePrediction, type RepairLedgerEntry, type RepairResult, type RubricCheck, type RubricConfig, SearchOptions, SearchResult, type SemanticSearchOptions, type SystemDesignConsequence, type VectorEntry, VectorIndex, type VectorIndexOptions, type VectorSearchResult, type VerificationReport, VerifyRepairLoop, analyzeSystemConsequence, formatQueryDSLSummary, parseElasticsearchDSL, predictQueryOutcome, repairSearchResult, summariseGenAIMetrics, verifySearchResult };
+interface QueryRunner<T = unknown> {
+    search(query: string, options?: SearchOptions): SearchResult<T>;
+}
+interface QueryProbeSpec {
+    label: string;
+    query: string;
+    expectedMinHits?: number;
+    maxLatencyMs?: number;
+    searchOptions?: SearchOptions;
+}
+interface ProfilerOptions {
+    iterations?: number;
+    abortAfterMs?: number;
+    now?: () => number;
+}
+interface QueryProbeOutcome {
+    label: string;
+    query: string;
+    iterations: number;
+    totalHits: number;
+    returnedHits: number;
+    minMs: number;
+    meanMs: number;
+    p50Ms: number;
+    p95Ms: number;
+    p99Ms: number;
+    maxMs: number;
+    passed: boolean;
+    failures: string[];
+}
+interface QueryDiagnosticsReport {
+    totalProbes: number;
+    passedCount: number;
+    failedCount: number;
+    p50Ms: number;
+    p95Ms: number;
+    p99Ms: number;
+    meanMs: number;
+    throughputQps: number;
+    slowQueries: string[];
+    zeroHitQueries: string[];
+    recommendations: string[];
+    probes: QueryProbeOutcome[];
+}
+declare class QueryDiagnosticsError extends Error {
+    constructor(message: string);
+}
+/** Run query probes against a GhostSearch runner to audit hits, latency SLAs, and markdown diagnostics. */
+declare function profileQueries<T>(runner: QueryRunner<T>, specs: QueryProbeSpec[], options?: ProfilerOptions): QueryDiagnosticsReport;
+/** Format a diagnostics report as Markdown for regression debugging and knowledge sharing. */
+declare function formatDiagnosticsMarkdown(report: QueryDiagnosticsReport): string;
+
+export { type CorpusStats, DEFAULT_RUBRIC, DEFAULT_WORKER_TIMEOUT_MS, type ElasticsearchBoolQuery, type ElasticsearchMatchQuery, type ElasticsearchMultiMatchQuery, type ElasticsearchQueryPayload, type ElasticsearchRangeQuery, type ElasticsearchTermQuery, type ElasticsearchTermsQuery, EmbeddingEngine, type EmbeddingEngineOptions, type EmbeddingResult, type GenAICallKind, GenAIMetricsCollector, type GenAIMetricsSummary, type GenAISpan, GhostDocument, GhostSearch, GhostSearchOptions, GhostWorker, type HybridSearchResult, type ModelPricing, type ParsedElasticsearchQuery, type ProfilerOptions, QueryDiagnosticsError, type QueryDiagnosticsReport, type QueryOutcomePrediction, type QueryProbeOutcome, type QueryProbeSpec, type QueryRunner, type RepairLedgerEntry, type RepairResult, type RubricCheck, type RubricConfig, SearchOptions, SearchResult, type SemanticSearchOptions, type SystemDesignConsequence, type VectorEntry, VectorIndex, type VectorIndexOptions, type VectorSearchResult, type VerificationReport, VerifyRepairLoop, analyzeSystemConsequence, formatDiagnosticsMarkdown, formatQueryDSLSummary, parseElasticsearchDSL, predictQueryOutcome, profileQueries, repairSearchResult, summariseGenAIMetrics, verifySearchResult };
