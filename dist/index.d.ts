@@ -351,4 +351,174 @@ declare function predictQueryOutcome(stats: CorpusStats, query: string): QueryOu
  */
 declare function analyzeSystemConsequence(documentCount: number, avgDocBytes: number): SystemDesignConsequence;
 
-export { type CorpusStats, DEFAULT_WORKER_TIMEOUT_MS, type ElasticsearchBoolQuery, type ElasticsearchMatchQuery, type ElasticsearchMultiMatchQuery, type ElasticsearchQueryPayload, type ElasticsearchRangeQuery, type ElasticsearchTermQuery, type ElasticsearchTermsQuery, EmbeddingEngine, type EmbeddingEngineOptions, type EmbeddingResult, GhostDocument, GhostSearch, GhostSearchOptions, GhostWorker, type HybridSearchResult, type ParsedElasticsearchQuery, type QueryOutcomePrediction, SearchOptions, SearchResult, type SemanticSearchOptions, type SystemDesignConsequence, type VectorEntry, VectorIndex, type VectorIndexOptions, type VectorSearchResult, analyzeSystemConsequence, formatQueryDSLSummary, parseElasticsearchDSL, predictQueryOutcome };
+/**
+ * genai-metrics — monitoring and evaluation for GenAI systems embedded in
+ * document-search workflows.
+ *
+ * Records usage, cost, reliability, agent-execution and adoption signals for
+ * every GenAI call that enriches or re-ranks a ghostsearch result set.  All
+ * state is in-process (no network, no secrets required).
+ */
+/** Category of a GenAI call recorded in a {@link GenAISpan}. */
+type GenAICallKind = 'embedding' | 'rerank' | 'summarise' | 'agent-step' | 'eval';
+/** A single GenAI operation recorded for observability. */
+interface GenAISpan {
+    /** Caller-supplied trace ID; groups spans from one user request. */
+    traceId: string;
+    /** Millisecond epoch when the call started. */
+    startedAt: number;
+    /** Wall-clock milliseconds the call took. */
+    durationMs: number;
+    /** Kind of GenAI work performed. */
+    kind: GenAICallKind;
+    /** Model identifier (e.g. "text-embedding-3-small"). */
+    model: string;
+    /** Tokens consumed (prompt + completion where applicable). */
+    inputTokens: number;
+    outputTokens: number;
+    /** Whether the call succeeded. */
+    success: boolean;
+    /** Short reason string when success === false. */
+    errorCode?: string;
+    /** Arbitrary caller-supplied labels. */
+    labels?: Record<string, string>;
+}
+/** Aggregated stats returned by {@link summariseGenAIMetrics}. */
+interface GenAIMetricsSummary {
+    totalSpans: number;
+    successCount: number;
+    errorCount: number;
+    /** Error rate in [0, 1]. */
+    errorRate: number;
+    totalInputTokens: number;
+    totalOutputTokens: number;
+    /** Estimated cost in USD-cents (uses per-model rates when registered). */
+    estimatedCostUSDCents: number;
+    avgDurationMs: number;
+    p95DurationMs: number;
+    /** Distinct trace IDs — proxy for unique user sessions that used GenAI. */
+    uniqueTraces: number;
+    /** Span counts broken down by {@link GenAICallKind}. */
+    byKind: Record<string, number>;
+    /** Agent-execution specific: total agent-step spans recorded. */
+    agentStepCount: number;
+    /** Adoption rate: fraction of time window where at least one span occurred. */
+    adoptionWindowsFilled: number;
+}
+/** Per-model token pricing, in USD-cents per 1 000 tokens. */
+interface ModelPricing {
+    inputPer1kCents: number;
+    outputPer1kCents: number;
+}
+/**
+ * In-process GenAI observability store.
+ *
+ * Records spans, tracks per-model pricing, and produces aggregated summaries
+ * covering usage, cost, reliability, agent execution and adoption metrics.
+ */
+declare class GenAIMetricsCollector {
+    private readonly spans;
+    private readonly pricing;
+    /** Window size (ms) used to compute {@link GenAIMetricsSummary.adoptionWindowsFilled}. */
+    private readonly windowMs;
+    /**
+     * @param windowMs  Adoption-window size in milliseconds (default: 60 000 = 1 min).
+     *                  Must be a positive finite number.
+     */
+    constructor(windowMs?: number);
+    /**
+     * Register per-model token pricing.
+     *
+     * @param model           Model identifier (must match {@link GenAISpan.model}).
+     * @param pricing         Rates in USD-cents per 1 000 tokens.
+     */
+    registerModelPricing(model: string, pricing: ModelPricing): void;
+    /**
+     * Record one GenAI operation.
+     *
+     * @param span  The span to record.
+     * @throws {TypeError} when any required field is missing or invalid.
+     */
+    record(span: GenAISpan): void;
+    /** Number of spans recorded so far. */
+    get size(): number;
+    /** Remove all recorded spans (pricing registrations are kept). */
+    clear(): void;
+    /**
+     * Aggregate all recorded spans into a {@link GenAIMetricsSummary}.
+     *
+     * Returns a zero-valued summary when no spans have been recorded.
+     */
+    summarise(): GenAIMetricsSummary;
+}
+/**
+ * Convenience function: aggregate an already-collected array of spans.
+ *
+ * Useful when spans are captured externally (e.g. from a CloudWatch log export)
+ * and you just need a one-shot summary.
+ *
+ * @param spans    Spans to summarise — must all pass validation.
+ * @param pricing  Optional per-model pricing map.
+ * @throws {TypeError} when any span is invalid.
+ */
+declare function summariseGenAIMetrics(spans: GenAISpan[], pricing?: Record<string, ModelPricing>): GenAIMetricsSummary;
+
+interface RubricCheck {
+    id: string;
+    name: string;
+    weight: number;
+    description: string;
+}
+interface RubricConfig {
+    version: string;
+    passThreshold: number;
+    checks: RubricCheck[];
+}
+interface VerificationReport {
+    score: number;
+    passed: boolean;
+    passedChecks: string[];
+    failedChecks: string[];
+    details: Record<string, string>;
+}
+interface RepairLedgerEntry {
+    timestamp: string;
+    round: number;
+    initialScore: number;
+    finalScore: number;
+    repairedChecks: string[];
+    unresolvedIssues: string[];
+}
+interface RepairResult<T> {
+    repairedResult: SearchResult<T>;
+    rounds: number;
+    passed: boolean;
+    ledger: RepairLedgerEntry[];
+    unresolvableIssues: string[];
+}
+declare const DEFAULT_RUBRIC: RubricConfig;
+/**
+ * Scores a SearchResult from 0 to 100 according to a rubric.
+ */
+declare function verifySearchResult<T = any>(result: any, rubric?: RubricConfig): VerificationReport;
+/**
+ * Repairs only mechanical errors (format, missing field, out-of-range value).
+ * Non-mechanical faults (e.g. missing document data) are flagged and reported, never guessed.
+ * Runs at most maxRounds (default 3), recording every round into a ledger.
+ */
+declare function repairSearchResult<T = any>(rawResult: any, rubric?: RubricConfig, maxRounds?: number): RepairResult<T>;
+/**
+ * High-level verify-and-repair loop orchestrator.
+ */
+declare class VerifyRepairLoop<T = any> {
+    private rubric;
+    private maxRounds;
+    private auditLog;
+    constructor(rubric?: RubricConfig, maxRounds?: number);
+    verify(result: SearchResult<T>): VerificationReport;
+    repair(result: SearchResult<T>): RepairResult<T>;
+    getAuditLedger(): string[];
+    clearAuditLedger(): void;
+}
+
+export { type CorpusStats, DEFAULT_RUBRIC, DEFAULT_WORKER_TIMEOUT_MS, type ElasticsearchBoolQuery, type ElasticsearchMatchQuery, type ElasticsearchMultiMatchQuery, type ElasticsearchQueryPayload, type ElasticsearchRangeQuery, type ElasticsearchTermQuery, type ElasticsearchTermsQuery, EmbeddingEngine, type EmbeddingEngineOptions, type EmbeddingResult, type GenAICallKind, GenAIMetricsCollector, type GenAIMetricsSummary, type GenAISpan, GhostDocument, GhostSearch, GhostSearchOptions, GhostWorker, type HybridSearchResult, type ModelPricing, type ParsedElasticsearchQuery, type QueryOutcomePrediction, type RepairLedgerEntry, type RepairResult, type RubricCheck, type RubricConfig, SearchOptions, SearchResult, type SemanticSearchOptions, type SystemDesignConsequence, type VectorEntry, VectorIndex, type VectorIndexOptions, type VectorSearchResult, type VerificationReport, VerifyRepairLoop, analyzeSystemConsequence, formatQueryDSLSummary, parseElasticsearchDSL, predictQueryOutcome, repairSearchResult, summariseGenAIMetrics, verifySearchResult };

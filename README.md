@@ -705,6 +705,80 @@ const s = summariseGenAIMetrics(spansFromLog, {
 
 ---
 
+## 🔄 Verify-and-Repair Loop
+
+GhostSearch features a self-evaluating **Verify-and-Repair Loop** for production search outputs, ensuring downstream consumers and AI agents receive validated, schema-compliant search results with zero hallucinated fixes.
+
+### What it does
+
+- **Scores Output (0–100):** Evaluates `SearchResult<T>` against a rubric kept as declarative data (`rubric.json`).
+- **Mechanical Auto-Repair:** Automatically remedies mechanical discrepancies (missing `totalHits`, negative `queryTimeMs`, out-of-bounds hit scores, numeric ID coercion).
+- **Zero Data Guessing:** Non-mechanical errors (e.g., missing document objects) are flagged as unresolved issues for human triage, never guessed or fabricated.
+- **Audit Ledger:** Enforces a hard cap of 3 repair iterations and produces a structured JSONL ledger recording initial scores, final scores, and applied repairs.
+
+### Rubric Specification
+
+| Check ID | Check Name | Weight | Pass Threshold / Criteria |
+|---|---|---|---|
+| `hits_array` | Hits Array Valid | 20 | `hits` must be a valid Array |
+| `total_hits_count` | Total Hits Consistent | 20 | `totalHits` must be a non-negative integer $\ge$ `hits.length` |
+| `query_time_positive` | Query Time Positive | 15 | `queryTimeMs` must be a non-negative finite number |
+| `hit_id_present` | Hit IDs Defined | 15 | Each hit must possess a non-empty string ID |
+| `hit_score_bounded` | Hit Scores Bounded | 15 | Each hit score must reside within $[0.0, 1.0]$ |
+| `document_object` | Document Present | 15 | Each hit document must be a non-null object |
+
+Pass threshold: **80 / 100**.
+
+### Before & After Example
+
+```typescript
+import { verifySearchResult, repairSearchResult } from 'ghostsearch';
+
+// Malformed search output before repair
+const rawOutput = {
+  hits: [
+    { id: 'item-1', document: { title: 'Product A' }, score: 1.85 }
+  ],
+  totalHits: undefined,
+  queryTimeMs: -4.2
+};
+
+// 1. Initial Verification: FAILS with score 45
+const before = verifySearchResult(rawOutput);
+console.log(before.score);  // 45
+console.log(before.passed); // false (threshold is 80)
+console.log(before.failedChecks); // ['total_hits_count', 'query_time_positive', 'hit_score_bounded']
+
+// 2. Automated Mechanical Repair
+const repair = repairSearchResult(rawOutput);
+console.log(repair.passed); // true
+console.log(repair.rounds); // 1
+console.log(repair.repairedResult);
+// {
+//   hits: [{ id: 'item-1', document: { title: 'Product A' }, score: 1.0 }],
+//   totalHits: 1,
+//   queryTimeMs: 0
+// }
+
+// 3. Post-repair Verification: PASSES with score 100
+const after = verifySearchResult(repair.repairedResult);
+console.log(after.score);  // 100
+console.log(after.passed); // true
+
+// 4. Audit Ledger Entry (JSONL format)
+console.log(repair.ledger[0]);
+// {
+//   timestamp: '2026-12-01T07:00:00.000Z',
+//   round: 1,
+//   initialScore: 45,
+//   finalScore: 100,
+//   repairedChecks: ['total_hits_count', 'query_time_positive', 'hit_score_bounded'],
+//   unresolvedIssues: []
+// }
+```
+
+---
+
 ## ❓ FAQ
 
 **Q: How large can the index be?**
