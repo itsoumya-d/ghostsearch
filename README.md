@@ -806,6 +806,28 @@ plain Node.
 
 ---
 
+## Query Diagnostics & Performance Profiling
+
+`profileQueries()` and `formatDiagnosticsMarkdown()` provide built-in query testing, slow-query debugging, percentile latency profiling (`p50`/`p95`/`p99` + QPS), and knowledge-sharing Markdown summaries over any `GhostSearch` instance.
+
+```ts
+import { GhostSearch, profileQueries, formatDiagnosticsMarkdown } from 'ghostsearch';
+
+const search = new GhostSearch({ fields: ['title', 'content'] });
+search.addDocuments([{ id: '1', title: 'Waterfront Guide', content: 'client-side full-text index' }]);
+
+const report = profileQueries(
+  search,
+  [{ label: 'waterfront-lookup', query: 'Waterfront', expectedMinHits: 1, maxLatencyMs: 25 }],
+  { iterations: 10, abortAfterMs: 200 }
+);
+console.log(formatDiagnosticsMarkdown(report));
+```
+
+**Limits:** Runs synchronously per probe against in-memory `search()` calls and does not instrument async Web Worker or semantic vector indexing pipelines.
+
+---
+
 ## 👤 Author & Support
 
 Created and maintained by **Soumya Debnath**.
