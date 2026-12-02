@@ -828,6 +828,15 @@ console.log(formatDiagnosticsMarkdown(report));
 
 ---
 
+## Combined with GovPass
+
+Pairs [GovPass](https://github.com/itsoumya-d/govpass) intake reconciliation (`integrations/ghostsearch/`) with GhostSearch client-side full-text retrieval to look up policy guidance for applicant discrepancies without duplicating search code:
+```bash
+node integrations/ghostsearch/example.mjs --ghostsearch=../ghostsearch/dist/index.js
+```
+
+---
+
 ## 👤 Author & Support
 
 Created and maintained by **Soumya Debnath**.
