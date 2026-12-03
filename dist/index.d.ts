@@ -573,4 +573,88 @@ declare function profileQueries<T>(runner: QueryRunner<T>, specs: QueryProbeSpec
 /** Format a diagnostics report as Markdown for regression debugging and knowledge sharing. */
 declare function formatDiagnosticsMarkdown(report: QueryDiagnosticsReport): string;
 
-export { type CorpusStats, DEFAULT_RUBRIC, DEFAULT_WORKER_TIMEOUT_MS, type ElasticsearchBoolQuery, type ElasticsearchMatchQuery, type ElasticsearchMultiMatchQuery, type ElasticsearchQueryPayload, type ElasticsearchRangeQuery, type ElasticsearchTermQuery, type ElasticsearchTermsQuery, EmbeddingEngine, type EmbeddingEngineOptions, type EmbeddingResult, type GenAICallKind, GenAIMetricsCollector, type GenAIMetricsSummary, type GenAISpan, GhostDocument, GhostSearch, GhostSearchOptions, GhostWorker, type HybridSearchResult, type ModelPricing, type ParsedElasticsearchQuery, type ProfilerOptions, QueryDiagnosticsError, type QueryDiagnosticsReport, type QueryOutcomePrediction, type QueryProbeOutcome, type QueryProbeSpec, type QueryRunner, type RepairLedgerEntry, type RepairResult, type RubricCheck, type RubricConfig, SearchOptions, SearchResult, type SemanticSearchOptions, type SystemDesignConsequence, type VectorEntry, VectorIndex, type VectorIndexOptions, type VectorSearchResult, type VerificationReport, VerifyRepairLoop, analyzeSystemConsequence, formatDiagnosticsMarkdown, formatQueryDSLSummary, parseElasticsearchDSL, predictQueryOutcome, profileQueries, repairSearchResult, summariseGenAIMetrics, verifySearchResult };
+type LeadSourceChannel = 'meta_lead_ads' | 'webhook' | 'contact_form' | 'whatsapp' | 'api';
+type ShardedRouterErrorCode = 'INVALID_CONFIG' | 'EMPTY_BATCH' | 'MALFORMED_LEAD' | 'INVALID_TENANT' | 'ALERT_DISPATCH_FAILED';
+declare class ShardedRouterError extends Error {
+    readonly code: ShardedRouterErrorCode;
+    constructor(code: ShardedRouterErrorCode, message: string);
+}
+interface LeadRecord extends GhostDocument {
+    id: string;
+    tenantId: string;
+    source: LeadSourceChannel;
+    name: string;
+    contact: string;
+    notes?: string;
+}
+interface LeadAlertEvent {
+    leadId: string;
+    tenantId: string;
+    source: LeadSourceChannel;
+    shardIndex: number;
+    assignedTo: string;
+}
+interface ShardedLeadRouterOptions {
+    shardCount?: number;
+    agents?: string[];
+    onInstantAlert?: (event: LeadAlertEvent) => void | Promise<void>;
+}
+interface IngestLeadResult {
+    leadId: string;
+    shardIndex: number;
+    assignedTo: string;
+    deduplicated: boolean;
+}
+interface ShardSearchResult {
+    tenantId: string;
+    shardIndex: number;
+    shardsScanned: number;
+    totalHits: number;
+    queryTimeMs: number;
+    hits: Array<LeadRecord & {
+        assignedTo: string;
+    }>;
+}
+declare class ShardedLeadRouter {
+    readonly shardCount: number;
+    private readonly agents;
+    private readonly onInstantAlert?;
+    private readonly shards;
+    private readonly seenKeys;
+    private readonly shardDocCounts;
+    private rrCursor;
+    constructor(options?: ShardedLeadRouterOptions);
+    /** Deterministically maps a tenant identifier onto its dedicated search shard. */
+    shardForTenant(tenantId: string): number;
+    /** Ingests and deduplicates a lead, triggers instant alert hook, and indexes on the tenant shard. */
+    ingestLead(lead: LeadRecord): Promise<IngestLeadResult>;
+    /** Ingests a non-empty batch of leads sequentially with per-lead validation. */
+    ingestBatch(leads: LeadRecord[]): Promise<IngestLeadResult[]>;
+    /** Searches only the single shard assigned to `tenantId`, avoiding full-cluster fanout. */
+    searchTenantLeads(tenantId: string, query: string, limit?: number): ShardSearchResult;
+    /** Emits hash-partitioned PostgreSQL schema DDL scaled for multi-billion-row lead tables. */
+    generatePartitionedDdl(opts?: {
+        tableName?: string;
+        hashPartitions?: number;
+    }): string;
+    getShardStats(): {
+        shardCount: number;
+        shardDocCounts: number[];
+        totalDocs: number;
+    };
+}
+declare function evaluateShardRoutingGain(opts?: {
+    shardCount?: number;
+    leadCount?: number;
+    tenantCount?: number;
+    query?: string;
+}): Promise<{
+    totalDocs: number;
+    singleShardDocs: number;
+    singleShardScanned: number;
+    fullFanoutShards: number;
+    hits: number;
+    queryTimeMs: number;
+}>;
+
+export { type CorpusStats, DEFAULT_RUBRIC, DEFAULT_WORKER_TIMEOUT_MS, type ElasticsearchBoolQuery, type ElasticsearchMatchQuery, type ElasticsearchMultiMatchQuery, type ElasticsearchQueryPayload, type ElasticsearchRangeQuery, type ElasticsearchTermQuery, type ElasticsearchTermsQuery, EmbeddingEngine, type EmbeddingEngineOptions, type EmbeddingResult, type GenAICallKind, GenAIMetricsCollector, type GenAIMetricsSummary, type GenAISpan, GhostDocument, GhostSearch, GhostSearchOptions, GhostWorker, type HybridSearchResult, type IngestLeadResult, type LeadAlertEvent, type LeadRecord, type LeadSourceChannel, type ModelPricing, type ParsedElasticsearchQuery, type ProfilerOptions, QueryDiagnosticsError, type QueryDiagnosticsReport, type QueryOutcomePrediction, type QueryProbeOutcome, type QueryProbeSpec, type QueryRunner, type RepairLedgerEntry, type RepairResult, type RubricCheck, type RubricConfig, SearchOptions, SearchResult, type SemanticSearchOptions, type ShardSearchResult, ShardedLeadRouter, type ShardedLeadRouterOptions, ShardedRouterError, type ShardedRouterErrorCode, type SystemDesignConsequence, type VectorEntry, VectorIndex, type VectorIndexOptions, type VectorSearchResult, type VerificationReport, VerifyRepairLoop, analyzeSystemConsequence, evaluateShardRoutingGain, formatDiagnosticsMarkdown, formatQueryDSLSummary, parseElasticsearchDSL, predictQueryOutcome, profileQueries, repairSearchResult, summariseGenAIMetrics, verifySearchResult };
