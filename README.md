@@ -853,6 +853,25 @@ console.log(await evaluateShardRoutingGain({ shardCount: 16, leadCount: 1000, te
 
 ---
 
+## Cited Document Workflows & Grounding Eval
+
+`DocumentWorkflowEngine` executes idempotent multi-step extraction and approval workflows over `GhostSearch`, anchoring each step to cited document snippets and FNV-1a `evidenceHash` digests, containing slow external step extractors via explicit `timeoutMs` limits, and routing low-confidence or flagged steps to `NEEDS_APPROVAL`. Measured on 12 judged enterprise document queries (`JUDGED_WORKFLOW_QUERIES`): `recall@3` improves from **`1/12` (`0.0833`)** title-only baseline to **`12/12` (`1.0000`)** via `npm run build && node --input-type=module -e 'import { evaluateWorkflowGrounding, JUDGED_WORKFLOW_QUERIES } from "./dist/index.mjs"; console.log(await evaluateWorkflowGrounding(JUDGED_WORKFLOW_QUERIES));'`.
+
+```ts
+import { DocumentWorkflowEngine, evaluateWorkflowGrounding, JUDGED_WORKFLOW_QUERIES } from 'ghostsearch';
+
+const engine = new DocumentWorkflowEngine();
+const run = await engine.execute(
+  [{ id: 'doc-1', title: 'Vendor MSA Addendum', content: 'Change of control requires 30 days written notice before assignment.' }],
+  { workflowId: 'wf-diligence', idempotencyKey: 'run-1', steps: [{ stepId: 'coc', query: 'change of control notice', confidenceThreshold: 0.4, timeoutMs: 250 }] },
+);
+console.log(run.status, run.stepResults[0].citations[0].evidenceHash, await evaluateWorkflowGrounding(JUDGED_WORKFLOW_QUERIES));
+```
+
+**Limits:** Stores idempotency keys and extraction results in process memory only; distributed persistent queues and live PDF/OCR binary extraction run upstream.
+
+---
+
 ## Combined with GovPass
 
 Pairs [GovPass](https://github.com/itsoumya-d/govpass) intake reconciliation (`integrations/ghostsearch/`) with GhostSearch client-side full-text retrieval to look up policy guidance for applicant discrepancies without duplicating search code:

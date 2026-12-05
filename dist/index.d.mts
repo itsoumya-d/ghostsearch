@@ -657,4 +657,69 @@ declare function evaluateShardRoutingGain(opts?: {
     queryTimeMs: number;
 }>;
 
-export { type CorpusStats, DEFAULT_RUBRIC, DEFAULT_WORKER_TIMEOUT_MS, type ElasticsearchBoolQuery, type ElasticsearchMatchQuery, type ElasticsearchMultiMatchQuery, type ElasticsearchQueryPayload, type ElasticsearchRangeQuery, type ElasticsearchTermQuery, type ElasticsearchTermsQuery, EmbeddingEngine, type EmbeddingEngineOptions, type EmbeddingResult, type GenAICallKind, GenAIMetricsCollector, type GenAIMetricsSummary, type GenAISpan, GhostDocument, GhostSearch, GhostSearchOptions, GhostWorker, type HybridSearchResult, type IngestLeadResult, type LeadAlertEvent, type LeadRecord, type LeadSourceChannel, type ModelPricing, type ParsedElasticsearchQuery, type ProfilerOptions, QueryDiagnosticsError, type QueryDiagnosticsReport, type QueryOutcomePrediction, type QueryProbeOutcome, type QueryProbeSpec, type QueryRunner, type RepairLedgerEntry, type RepairResult, type RubricCheck, type RubricConfig, SearchOptions, SearchResult, type SemanticSearchOptions, type ShardSearchResult, ShardedLeadRouter, type ShardedLeadRouterOptions, ShardedRouterError, type ShardedRouterErrorCode, type SystemDesignConsequence, type VectorEntry, VectorIndex, type VectorIndexOptions, type VectorSearchResult, type VerificationReport, VerifyRepairLoop, analyzeSystemConsequence, evaluateShardRoutingGain, formatDiagnosticsMarkdown, formatQueryDSLSummary, parseElasticsearchDSL, predictQueryOutcome, profileQueries, repairSearchResult, summariseGenAIMetrics, verifySearchResult };
+declare class WorkflowGroundingError extends Error {
+    constructor(message: string);
+}
+interface WorkflowDocument extends GhostDocument {
+    id: string;
+    title: string;
+    content: string;
+}
+interface WorkflowStepSpec {
+    stepId: string;
+    query: string;
+    confidenceThreshold: number;
+    timeoutMs: number;
+    requiresHumanApproval?: boolean;
+}
+interface WorkflowRunSpec {
+    workflowId: string;
+    idempotencyKey: string;
+    steps: WorkflowStepSpec[];
+}
+interface GroundedCitation {
+    docId: string;
+    score: number;
+    snippet: string;
+    evidenceHash: string;
+}
+type StepExtractor = (step: WorkflowStepSpec, citations: GroundedCitation[]) => Promise<{
+    confidence: number;
+    summary?: string;
+}>;
+interface StepOutcome {
+    stepId: string;
+    status: 'APPROVED' | 'NEEDS_APPROVAL' | 'UNMATCHED' | 'FAILED';
+    citations: GroundedCitation[];
+    confidence: number;
+    summary?: string;
+    error?: string;
+}
+interface WorkflowRunResult {
+    workflowId: string;
+    idempotencyKey: string;
+    status: 'COMPLETED' | 'NEEDS_REVIEW' | 'FAILED';
+    replayed: boolean;
+    stepsEvaluated: number;
+    rowsApproved: number;
+    rowsEscalated: number;
+    stepResults: StepOutcome[];
+}
+interface JudgedWorkflowQuery {
+    query: string;
+    expectedDocId: string;
+}
+declare const JUDGED_WORKFLOW_QUERIES: JudgedWorkflowQuery[];
+declare class DocumentWorkflowEngine {
+    private readonly completed;
+    execute(docs: WorkflowDocument[], spec: WorkflowRunSpec, extractor?: StepExtractor): Promise<WorkflowRunResult>;
+}
+declare function evaluateWorkflowGrounding(queries?: JudgedWorkflowQuery[]): Promise<{
+    totalQueries: number;
+    baselineHits: number;
+    ghostHits: number;
+    baselineRecallAt3: number;
+    ghostsearchRecallAt3: number;
+}>;
+
+export { type CorpusStats, DEFAULT_RUBRIC, DEFAULT_WORKER_TIMEOUT_MS, DocumentWorkflowEngine, type ElasticsearchBoolQuery, type ElasticsearchMatchQuery, type ElasticsearchMultiMatchQuery, type ElasticsearchQueryPayload, type ElasticsearchRangeQuery, type ElasticsearchTermQuery, type ElasticsearchTermsQuery, EmbeddingEngine, type EmbeddingEngineOptions, type EmbeddingResult, type GenAICallKind, GenAIMetricsCollector, type GenAIMetricsSummary, type GenAISpan, GhostDocument, GhostSearch, GhostSearchOptions, GhostWorker, type GroundedCitation, type HybridSearchResult, type IngestLeadResult, JUDGED_WORKFLOW_QUERIES, type JudgedWorkflowQuery, type LeadAlertEvent, type LeadRecord, type LeadSourceChannel, type ModelPricing, type ParsedElasticsearchQuery, type ProfilerOptions, QueryDiagnosticsError, type QueryDiagnosticsReport, type QueryOutcomePrediction, type QueryProbeOutcome, type QueryProbeSpec, type QueryRunner, type RepairLedgerEntry, type RepairResult, type RubricCheck, type RubricConfig, SearchOptions, SearchResult, type SemanticSearchOptions, type ShardSearchResult, ShardedLeadRouter, type ShardedLeadRouterOptions, ShardedRouterError, type ShardedRouterErrorCode, type StepExtractor, type StepOutcome, type SystemDesignConsequence, type VectorEntry, VectorIndex, type VectorIndexOptions, type VectorSearchResult, type VerificationReport, VerifyRepairLoop, type WorkflowDocument, WorkflowGroundingError, type WorkflowRunResult, type WorkflowRunSpec, type WorkflowStepSpec, analyzeSystemConsequence, evaluateShardRoutingGain, evaluateWorkflowGrounding, formatDiagnosticsMarkdown, formatQueryDSLSummary, parseElasticsearchDSL, predictQueryOutcome, profileQueries, repairSearchResult, summariseGenAIMetrics, verifySearchResult };
