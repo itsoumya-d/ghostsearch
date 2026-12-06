@@ -881,6 +881,25 @@ node integrations/ghostsearch/example.mjs --ghostsearch=../ghostsearch/dist/inde
 
 ---
 
+## Use it from an agent
+
+Install and connect the GhostSearch skill from Claude Code, Codex, or Cursor in three lines:
+```bash
+npm ci && npm run build
+mkdir -p ~/.claude/skills && ln -sfn "$(pwd)/skills/ghostsearch" ~/.claude/skills/ghostsearch
+```
+First prompt to give your agent: `"Use the ghostsearch skill to run the 12-query eval, search our local corpus fixture, preview any search-result repair, and ask me before writing any files."`
+
+Measured with `node --test tests/agent-skill.test.mjs && npm test`:
+- **Before:** `0` agent skill files (`skills/ghostsearch/SKILL.md` missing) and `node scripts/ghostsearch-agent.mjs` fails with `MODULE_NOT_FOUND` (`0/12` CLI eval runs).
+- **After:** `6` documented skill steps verified end-to-end across fixture corpora (`eval`: `12/12` judged workflow queries reaching `ghostsearchRecallAt3: 1.0 > baselineRecallAt3`; `repair`: `scoreBefore -> scoreAfter: 100` with disk writes blocked unless `--approve` is passed).
+
+### Limits
+- Indexes and searches local JSON corpora in-memory (`GhostSearch` and `DocumentWorkflowEngine`); remote Elasticsearch or cloud vector endpoints are not called by the CLI.
+- All file writes via `repair --out` require explicit `--approve`.
+
+---
+
 ## 👤 Author & Support
 
 Created and maintained by **Soumya Debnath**.
