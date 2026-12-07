@@ -900,6 +900,28 @@ Measured with `node --test tests/agent-skill.test.mjs && npm test`:
 
 ---
 
+## Technical Decision-Making & Release Readiness Gate
+
+After this, squad engineers can evaluate competing `GhostSearch` architectures against explicit unit-checked release budgets and refuse ungrounded or unit-less inputs with one command. `evaluateReleaseReadiness()` and `parseExplicitQuantity()` require explicit units on every SLO threshold (`ms`/`s`, `kb`/`mb`/`gb`, `ratio`/`pct`), compare candidate recall, `p50`/`p95` query latency, and corpus heap budgets, surface concrete failure risks, and emit a deterministic `SHIP` / `HOLD` / `REJECT` decision record.
+
+Measured with `npm run build && node --input-type=module -e 'import { measureInvalidBudgetRefusals } from "./dist/index.mjs"; console.log(measureInvalidBudgetRefusals());'`:
+- **Wrong or unit-less inputs refused (`BAD_DECISION_INPUTS`):** `0/10` before -> **`10/10` after** (`refused: 10, accepted: 0`).
+
+```ts
+import { GhostSearch, evaluateReleaseReadiness } from 'ghostsearch';
+
+const report = evaluateReleaseReadiness(
+  [{ id: 'forward', title: 'Forward Index', estimatedCorpusMemory: '2mb', createRunner: () => new GhostSearch({ fields: ['title', 'content'], tokenize: 'forward' }) }],
+  [{ id: 'q1', query: 'screening guide', expectedIds: ['doc-1'] }],
+  { maxP95Latency: '25ms', maxCorpusMemory: '16mb', minRecall: '90pct', abortAfter: '250ms' }
+);
+console.log(report.verdict, report.selectedCandidateId);
+```
+
+**Limits:** Evaluates synchronous in-memory `search()` candidates and synthetic test fixtures only; distributed multi-node canary rollouts, asynchronous Web Worker queues, and live production telemetry stay outside the gate.
+
+---
+
 ## 👤 Author & Support
 
 Created and maintained by **Soumya Debnath**.

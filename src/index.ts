@@ -15,6 +15,7 @@ export * from './verify-repair';
 export * from './query-diagnostics';
 export * from './sharded-lead-router';
 export * from './workflow-grounding';
+export * from './release-readiness';
 
 // NOTE: IndexBuilder is intentionally NOT exported here. It imports node:fs,
 // which breaks browser bundling for a library whose entire premise is running
