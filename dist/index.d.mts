@@ -722,4 +722,82 @@ declare function evaluateWorkflowGrounding(queries?: JudgedWorkflowQuery[]): Pro
     ghostsearchRecallAt3: number;
 }>;
 
-export { type CorpusStats, DEFAULT_RUBRIC, DEFAULT_WORKER_TIMEOUT_MS, DocumentWorkflowEngine, type ElasticsearchBoolQuery, type ElasticsearchMatchQuery, type ElasticsearchMultiMatchQuery, type ElasticsearchQueryPayload, type ElasticsearchRangeQuery, type ElasticsearchTermQuery, type ElasticsearchTermsQuery, EmbeddingEngine, type EmbeddingEngineOptions, type EmbeddingResult, type GenAICallKind, GenAIMetricsCollector, type GenAIMetricsSummary, type GenAISpan, GhostDocument, GhostSearch, GhostSearchOptions, GhostWorker, type GroundedCitation, type HybridSearchResult, type IngestLeadResult, JUDGED_WORKFLOW_QUERIES, type JudgedWorkflowQuery, type LeadAlertEvent, type LeadRecord, type LeadSourceChannel, type ModelPricing, type ParsedElasticsearchQuery, type ProfilerOptions, QueryDiagnosticsError, type QueryDiagnosticsReport, type QueryOutcomePrediction, type QueryProbeOutcome, type QueryProbeSpec, type QueryRunner, type RepairLedgerEntry, type RepairResult, type RubricCheck, type RubricConfig, SearchOptions, SearchResult, type SemanticSearchOptions, type ShardSearchResult, ShardedLeadRouter, type ShardedLeadRouterOptions, ShardedRouterError, type ShardedRouterErrorCode, type StepExtractor, type StepOutcome, type SystemDesignConsequence, type VectorEntry, VectorIndex, type VectorIndexOptions, type VectorSearchResult, type VerificationReport, VerifyRepairLoop, type WorkflowDocument, WorkflowGroundingError, type WorkflowRunResult, type WorkflowRunSpec, type WorkflowStepSpec, analyzeSystemConsequence, evaluateShardRoutingGain, evaluateWorkflowGrounding, formatDiagnosticsMarkdown, formatQueryDSLSummary, parseElasticsearchDSL, predictQueryOutcome, profileQueries, repairSearchResult, summariseGenAIMetrics, verifySearchResult };
+type QuantityDimension = 'latency' | 'memory' | 'ratio';
+type ReleaseReadinessErrorCode = 'EMPTY_INPUT' | 'MALFORMED_INPUT' | 'MISSING_UNIT' | 'INVALID_UNIT' | 'DEPENDENCY_FAILURE' | 'TIMEOUT';
+declare class ReleaseReadinessError extends Error {
+    readonly code: ReleaseReadinessErrorCode;
+    constructor(code: ReleaseReadinessErrorCode, message: string);
+}
+type ExplicitQuantityInput = string | {
+    value: number;
+    unit: string;
+};
+interface ReleaseRunner<T = unknown> {
+    search(query: string, options?: SearchOptions): SearchResult<T>;
+}
+interface ReleaseCandidateSpec<T = unknown> {
+    id: string;
+    title: string;
+    createRunner: () => ReleaseRunner<T>;
+    searchOptions?: SearchOptions;
+    estimatedCorpusMemory?: ExplicitQuantityInput;
+}
+interface ReleaseEvaluationQuery {
+    id: string;
+    query: string;
+    expectedIds: string[];
+}
+interface ReleaseReadinessBudgets {
+    maxP95Latency: ExplicitQuantityInput;
+    maxCorpusMemory?: ExplicitQuantityInput;
+    minRecall: ExplicitQuantityInput;
+    abortAfter?: ExplicitQuantityInput;
+}
+interface CandidateDecisionMetrics {
+    id: string;
+    title: string;
+    p50Ms: number;
+    p95Ms: number;
+    recallRatio: number;
+    corpusMemoryMb: number;
+    totalChecks: number;
+    passedChecks: number;
+    failedChecks: number;
+    compliant: boolean;
+    risks: string[];
+}
+interface ReleaseDecisionReport {
+    verdict: 'SHIP' | 'HOLD' | 'REJECT';
+    selectedCandidateId: string | null;
+    unitSummary: {
+        latencyUnit: 'ms';
+        memoryUnit: 'mb';
+        ratioUnit: 'ratio';
+    };
+    budgets: {
+        maxP95Ms: number;
+        maxCorpusMemoryMb: number | null;
+        minRecallRatio: number;
+        abortAfterMs: number | null;
+    };
+    candidates: CandidateDecisionMetrics[];
+}
+/** Parse an explicit unit-bearing budget into base units (ms, mb, or [0, 1] ratio). */
+declare function parseExplicitQuantity(raw: unknown, dimension: QuantityDimension): number;
+declare const BAD_DECISION_INPUTS: Array<{
+    input: unknown;
+    dimension: QuantityDimension;
+}>;
+declare function measureInvalidBudgetRefusals(): {
+    total: number;
+    refused: number;
+    accepted: number;
+    refusedRate: number;
+};
+/** Evaluate competing search candidates against explicit unit-checked release budgets. */
+declare function evaluateReleaseReadiness<T>(candidates: ReleaseCandidateSpec<T>[], queries: ReleaseEvaluationQuery[], budgets: ReleaseReadinessBudgets, options?: {
+    iterations?: number;
+    now?: () => number;
+}): ReleaseDecisionReport;
+
+export { BAD_DECISION_INPUTS, type CandidateDecisionMetrics, type CorpusStats, DEFAULT_RUBRIC, DEFAULT_WORKER_TIMEOUT_MS, DocumentWorkflowEngine, type ElasticsearchBoolQuery, type ElasticsearchMatchQuery, type ElasticsearchMultiMatchQuery, type ElasticsearchQueryPayload, type ElasticsearchRangeQuery, type ElasticsearchTermQuery, type ElasticsearchTermsQuery, EmbeddingEngine, type EmbeddingEngineOptions, type EmbeddingResult, type ExplicitQuantityInput, type GenAICallKind, GenAIMetricsCollector, type GenAIMetricsSummary, type GenAISpan, GhostDocument, GhostSearch, GhostSearchOptions, GhostWorker, type GroundedCitation, type HybridSearchResult, type IngestLeadResult, JUDGED_WORKFLOW_QUERIES, type JudgedWorkflowQuery, type LeadAlertEvent, type LeadRecord, type LeadSourceChannel, type ModelPricing, type ParsedElasticsearchQuery, type ProfilerOptions, type QuantityDimension, QueryDiagnosticsError, type QueryDiagnosticsReport, type QueryOutcomePrediction, type QueryProbeOutcome, type QueryProbeSpec, type QueryRunner, type ReleaseCandidateSpec, type ReleaseDecisionReport, type ReleaseEvaluationQuery, type ReleaseReadinessBudgets, ReleaseReadinessError, type ReleaseReadinessErrorCode, type ReleaseRunner, type RepairLedgerEntry, type RepairResult, type RubricCheck, type RubricConfig, SearchOptions, SearchResult, type SemanticSearchOptions, type ShardSearchResult, ShardedLeadRouter, type ShardedLeadRouterOptions, ShardedRouterError, type ShardedRouterErrorCode, type StepExtractor, type StepOutcome, type SystemDesignConsequence, type VectorEntry, VectorIndex, type VectorIndexOptions, type VectorSearchResult, type VerificationReport, VerifyRepairLoop, type WorkflowDocument, WorkflowGroundingError, type WorkflowRunResult, type WorkflowRunSpec, type WorkflowStepSpec, analyzeSystemConsequence, evaluateReleaseReadiness, evaluateShardRoutingGain, evaluateWorkflowGrounding, formatDiagnosticsMarkdown, formatQueryDSLSummary, measureInvalidBudgetRefusals, parseElasticsearchDSL, parseExplicitQuantity, predictQueryOutcome, profileQueries, repairSearchResult, summariseGenAIMetrics, verifySearchResult };
