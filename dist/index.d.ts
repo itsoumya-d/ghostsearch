@@ -800,4 +800,85 @@ declare function evaluateReleaseReadiness<T>(candidates: ReleaseCandidateSpec<T>
     now?: () => number;
 }): ReleaseDecisionReport;
 
-export { BAD_DECISION_INPUTS, type CandidateDecisionMetrics, type CorpusStats, DEFAULT_RUBRIC, DEFAULT_WORKER_TIMEOUT_MS, DocumentWorkflowEngine, type ElasticsearchBoolQuery, type ElasticsearchMatchQuery, type ElasticsearchMultiMatchQuery, type ElasticsearchQueryPayload, type ElasticsearchRangeQuery, type ElasticsearchTermQuery, type ElasticsearchTermsQuery, EmbeddingEngine, type EmbeddingEngineOptions, type EmbeddingResult, type ExplicitQuantityInput, type GenAICallKind, GenAIMetricsCollector, type GenAIMetricsSummary, type GenAISpan, GhostDocument, GhostSearch, GhostSearchOptions, GhostWorker, type GroundedCitation, type HybridSearchResult, type IngestLeadResult, JUDGED_WORKFLOW_QUERIES, type JudgedWorkflowQuery, type LeadAlertEvent, type LeadRecord, type LeadSourceChannel, type ModelPricing, type ParsedElasticsearchQuery, type ProfilerOptions, type QuantityDimension, QueryDiagnosticsError, type QueryDiagnosticsReport, type QueryOutcomePrediction, type QueryProbeOutcome, type QueryProbeSpec, type QueryRunner, type ReleaseCandidateSpec, type ReleaseDecisionReport, type ReleaseEvaluationQuery, type ReleaseReadinessBudgets, ReleaseReadinessError, type ReleaseReadinessErrorCode, type ReleaseRunner, type RepairLedgerEntry, type RepairResult, type RubricCheck, type RubricConfig, SearchOptions, SearchResult, type SemanticSearchOptions, type ShardSearchResult, ShardedLeadRouter, type ShardedLeadRouterOptions, ShardedRouterError, type ShardedRouterErrorCode, type StepExtractor, type StepOutcome, type SystemDesignConsequence, type VectorEntry, VectorIndex, type VectorIndexOptions, type VectorSearchResult, type VerificationReport, VerifyRepairLoop, type WorkflowDocument, WorkflowGroundingError, type WorkflowRunResult, type WorkflowRunSpec, type WorkflowStepSpec, analyzeSystemConsequence, evaluateReleaseReadiness, evaluateShardRoutingGain, evaluateWorkflowGrounding, formatDiagnosticsMarkdown, formatQueryDSLSummary, measureInvalidBudgetRefusals, parseElasticsearchDSL, parseExplicitQuantity, predictQueryOutcome, profileQueries, repairSearchResult, summariseGenAIMetrics, verifySearchResult };
+type IntranetRecordKind = 'directory' | 'knowledge_doc' | 'announcement' | 'approval_request' | 'onboarding_flow';
+type IntranetPortalErrorCode = 'EMPTY_INPUT' | 'MALFORMED_INPUT' | 'UNAUTHORIZED' | 'CONNECTOR_FAILURE' | 'TIMEOUT' | 'QUEUE_FULL';
+declare class IntranetPortalError extends Error {
+    readonly code: IntranetPortalErrorCode;
+    constructor(code: IntranetPortalErrorCode, message: string);
+}
+interface IntranetRecord extends GhostDocument {
+    id: string;
+    kind: IntranetRecordKind;
+    title: string;
+    body: string;
+    department?: string;
+    ownerId?: string;
+    allowedRoles: string[];
+    workflowStatus?: 'open' | 'pending_approval' | 'approved' | 'rejected' | 'completed';
+    updatedAtMs: number;
+}
+interface SsoPrincipal {
+    sub: string;
+    roles: string[];
+    ssoProvider: string;
+    issuedAtMs: number;
+}
+interface IntranetPortalOptions {
+    staleAfterMs?: number;
+    maxQueueSize?: number;
+    now?: () => number;
+}
+interface ConnectorSyncAlert {
+    source: string;
+    severity: 'warn' | 'critical';
+    code: 'STALE_SYNC' | 'FUTURE_CLOCK_SKEW' | 'SILENT_PAYLOAD';
+    message: string;
+}
+interface ConnectorSyncPayload {
+    source: string;
+    syncedAtMs: number;
+    records: IntranetRecord[];
+}
+interface IntranetQueryResult {
+    hits: IntranetRecord[];
+    totalMatched: number;
+    blockedCount: number;
+    alerts: ConnectorSyncAlert[];
+    pendingApprovals: number;
+    activeOnboarding: number;
+}
+declare function validateIntranetRecord(raw: unknown): IntranetRecord;
+declare function validatePrincipal(raw: unknown): SsoPrincipal;
+/** RBAC-scoped intranet search and workflow sync index built over GhostSearch. */
+declare class IntranetPortalIndex {
+    private readonly staleAfterMs;
+    private readonly maxQueueSize;
+    private readonly now;
+    private searchEngine;
+    private readonly records;
+    private readonly syncQueue;
+    private readonly alerts;
+    constructor(options?: IntranetPortalOptions);
+    ingestRecords(rawRecords: unknown[], source?: string): {
+        ingested: number;
+        alerts: ConnectorSyncAlert[];
+    };
+    syncFromConnector(source: string, fetcher: () => Promise<ConnectorSyncPayload> | ConnectorSyncPayload, timeoutMs?: number): Promise<{
+        ingested: number;
+        alerts: ConnectorSyncAlert[];
+    }>;
+    drainSyncQueue(): number;
+    queueLength(): number;
+    query(queryText: string, rawPrincipal: unknown, kindFilter?: IntranetRecordKind): IntranetQueryResult;
+}
+/** Measures before (unguarded GhostSearch) vs after (IntranetPortalIndex) across 12 leak/stale/malformed cases. */
+declare function measureIntranetGuardrailSuite(): Promise<{
+    totalCases: number;
+    beforeHandled: number;
+    afterHandled: number;
+    leakBlocked: number;
+    staleAndSilentCaught: number;
+    malformedRejected: number;
+}>;
+
+export { BAD_DECISION_INPUTS, type CandidateDecisionMetrics, type ConnectorSyncAlert, type ConnectorSyncPayload, type CorpusStats, DEFAULT_RUBRIC, DEFAULT_WORKER_TIMEOUT_MS, DocumentWorkflowEngine, type ElasticsearchBoolQuery, type ElasticsearchMatchQuery, type ElasticsearchMultiMatchQuery, type ElasticsearchQueryPayload, type ElasticsearchRangeQuery, type ElasticsearchTermQuery, type ElasticsearchTermsQuery, EmbeddingEngine, type EmbeddingEngineOptions, type EmbeddingResult, type ExplicitQuantityInput, type GenAICallKind, GenAIMetricsCollector, type GenAIMetricsSummary, type GenAISpan, GhostDocument, GhostSearch, GhostSearchOptions, GhostWorker, type GroundedCitation, type HybridSearchResult, type IngestLeadResult, IntranetPortalError, type IntranetPortalErrorCode, IntranetPortalIndex, type IntranetPortalOptions, type IntranetQueryResult, type IntranetRecord, type IntranetRecordKind, JUDGED_WORKFLOW_QUERIES, type JudgedWorkflowQuery, type LeadAlertEvent, type LeadRecord, type LeadSourceChannel, type ModelPricing, type ParsedElasticsearchQuery, type ProfilerOptions, type QuantityDimension, QueryDiagnosticsError, type QueryDiagnosticsReport, type QueryOutcomePrediction, type QueryProbeOutcome, type QueryProbeSpec, type QueryRunner, type ReleaseCandidateSpec, type ReleaseDecisionReport, type ReleaseEvaluationQuery, type ReleaseReadinessBudgets, ReleaseReadinessError, type ReleaseReadinessErrorCode, type ReleaseRunner, type RepairLedgerEntry, type RepairResult, type RubricCheck, type RubricConfig, SearchOptions, SearchResult, type SemanticSearchOptions, type ShardSearchResult, ShardedLeadRouter, type ShardedLeadRouterOptions, ShardedRouterError, type ShardedRouterErrorCode, type SsoPrincipal, type StepExtractor, type StepOutcome, type SystemDesignConsequence, type VectorEntry, VectorIndex, type VectorIndexOptions, type VectorSearchResult, type VerificationReport, VerifyRepairLoop, type WorkflowDocument, WorkflowGroundingError, type WorkflowRunResult, type WorkflowRunSpec, type WorkflowStepSpec, analyzeSystemConsequence, evaluateReleaseReadiness, evaluateShardRoutingGain, evaluateWorkflowGrounding, formatDiagnosticsMarkdown, formatQueryDSLSummary, measureIntranetGuardrailSuite, measureInvalidBudgetRefusals, parseElasticsearchDSL, parseExplicitQuantity, predictQueryOutcome, profileQueries, repairSearchResult, summariseGenAIMetrics, validateIntranetRecord, validatePrincipal, verifySearchResult };

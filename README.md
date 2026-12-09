@@ -922,6 +922,42 @@ console.log(report.verdict, report.selectedCandidateId);
 
 ---
 
+## Intranet Portal & Operational Search Index
+
+After this, an internal platform engineer can search RBAC-scoped intranet records (directory entries, knowledge documents, internal announcements, approval requests, and onboarding flows) and catch silent, stale, or malformed connector sync payloads using `IntranetPortalIndex`.
+
+Measured with `npm run build && node --input-type=module -e 'import { measureIntranetGuardrailSuite } from "./dist/index.mjs"; console.log(await measureIntranetGuardrailSuite());'`:
+- **Unauthorized leak, stale/silent connector, and malformed record failures handled:** `0/12` before (unguarded `GhostSearch`) -> **`12/12` after** (`leakBlocked: 4, staleAndSilentCaught: 4, malformedRejected: 4`).
+
+```ts
+import { IntranetPortalIndex } from 'ghostsearch';
+
+const portal = new IntranetPortalIndex({ staleAfterMs: 60_000, maxQueueSize: 256 });
+portal.ingestRecords([
+  {
+    id: 'app-1',
+    kind: 'approval_request',
+    title: 'Site Dispatch Approval',
+    body: 'shift handover workflow',
+    allowedRoles: ['ops_lead'],
+    workflowStatus: 'pending_approval',
+    updatedAtMs: Date.now(),
+  },
+], 'hr-sync');
+
+const result = portal.query('Dispatch', {
+  sub: 'user-7',
+  roles: ['ops_lead'],
+  ssoProvider: 'okta',
+  issuedAtMs: Date.now(),
+});
+console.log(result.hits.length, result.pendingApprovals, result.blockedCount);
+```
+
+**Limits:** Enforces single-process in-memory RBAC role overlap and bounded sync-queue capacity; external SSO signature cryptography (SAML XML / OIDC JWKS verification) and distributed persistent storage remain the caller's connector responsibility.
+
+---
+
 ## 👤 Author & Support
 
 Created and maintained by **Soumya Debnath**.
