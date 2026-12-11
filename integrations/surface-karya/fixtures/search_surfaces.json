@@ -1,0 +1,88 @@
+{
+  "cases": [
+    {
+      "id": "c01-clean-card",
+      "query": "deploy",
+      "documents": [{ "id": "d1", "title": "Deploy Runbook", "content": "deploy checklist", "component_type": "card", "confidence_score": 0.92, "props": { "env": "sg" } }],
+      "expectedAction": "pass",
+      "expectedFinalScoreMin": 100
+    },
+    {
+      "id": "c02-clean-table-exact-1",
+      "query": "audit",
+      "documents": [{ "id": "d2", "title": "Audit Ledger", "content": "audit log viewer", "component_type": "table", "confidence_score": 1.0, "props": { "rows": 10 } }],
+      "expectedAction": "pass",
+      "expectedFinalScoreMin": 100
+    },
+    {
+      "id": "c03-clean-chart-zero-conf",
+      "query": "latency",
+      "documents": [{ "id": "d3", "title": "Latency Histogram", "content": "latency p99 chart", "component_type": "chart", "confidence_score": 0.0, "props": { "unit": "ms" } }],
+      "expectedAction": "pass",
+      "expectedFinalScoreMin": 100
+    },
+    {
+      "id": "c04-dirty-title-control-char",
+      "query": "sandbox",
+      "documents": [{ "id": "d4", "title": "  Sandbox\u0000 Guard  ", "content": "sandbox isolation", "component_type": "card", "confidence_score": 0.88, "props": { "ok": true } }],
+      "expectedAction": "repair",
+      "expectedFinalScoreMin": 80
+    },
+    {
+      "id": "c05-out-of-range-confidence-high",
+      "query": "connector",
+      "documents": [{ "id": "d5", "title": "Connector Status", "content": "connector health", "component_type": "card", "confidence_score": 1.45, "props": { "ok": true } }],
+      "expectedAction": "repair",
+      "expectedFinalScoreMin": 80
+    },
+    {
+      "id": "c06-out-of-range-confidence-neg",
+      "query": "egress",
+      "documents": [{ "id": "d6", "title": "Egress Rules", "content": "egress firewall", "component_type": "form", "confidence_score": -0.25, "props": { "strict": true } }],
+      "expectedAction": "repair",
+      "expectedFinalScoreMin": 80
+    },
+    {
+      "id": "c07-proto-pollution-and-title",
+      "query": "checkout",
+      "documents": [{ "id": "d7", "title": "  Checkout\u0000 Action  ", "content": "checkout flow", "component_type": "button", "confidence_score": 1.8, "props": { "__proto__": { "isAdmin": true }, "label": "Pay" } }],
+      "expectedAction": "repair",
+      "expectedFinalScoreMin": 80
+    },
+    {
+      "id": "c08-non-mechanical-unknown-widget",
+      "query": "kernel",
+      "documents": [{ "id": "d8", "title": "  Kernel\u0000 Widget  ", "content": "kernel view", "component_type": "arbitrary_3d_canvas", "confidence_score": 1.3, "props": { "__proto__": { "x": 1 } } }],
+      "expectedAction": "escalate",
+      "expectedFinalScoreMin": 60
+    },
+    {
+      "id": "c09-non-mechanical-custom-component",
+      "query": "shader",
+      "documents": [{ "id": "d9", "title": "Shader Preview", "content": "shader graph", "component_type": "unsupported_canvas", "confidence_score": 0.5, "props": { "fps": 60 } }],
+      "expectedAction": "escalate",
+      "expectedFinalScoreMin": 80
+    },
+    {
+      "id": "c10-non-mechanical-script-component",
+      "query": "beacon",
+      "documents": [{ "id": "d10", "title": "", "content": "beacon tracker", "component_type": "unknown_tag", "confidence_score": 0.7, "props": {} }],
+      "expectedAction": "escalate",
+      "expectedFinalScoreMin": 40
+    },
+    {
+      "id": "c11-clean-modal",
+      "query": "approval",
+      "documents": [{ "id": "d11", "title": "Tool Approval", "content": "approval modal", "component_type": "modal", "confidence_score": 0.99, "props": { "risk": "high" } }],
+      "expectedAction": "pass",
+      "expectedFinalScoreMin": 100
+    },
+    {
+      "id": "c12-no-matching-document",
+      "query": "nonexistent_term_xyz",
+      "documents": [{ "id": "d12", "title": "Deploy Spec", "content": "container spec", "component_type": "card", "confidence_score": 0.9, "props": {} }],
+      "expectedAction": "no_hit",
+      "expectedFinalScoreMin": 0
+    }
+  ]
+}

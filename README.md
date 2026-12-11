@@ -956,6 +956,11 @@ console.log(result.hits.length, result.pendingApprovals, result.blockedCount);
 
 **Limits:** Enforces single-process in-memory RBAC role overlap and bounded sync-queue capacity; external SSO signature cryptography (SAML XML / OIDC JWKS verification) and distributed persistent storage remain the caller's connector responsibility.
 
+### Surface Karya Integration (`integrations/surface-karya/`)
+
+Together, `ghostsearch` and `surface-karya` query client-side UI surface corpora and enforce `surface_karya.cli` rubric verification + mechanical repair before escalation (`5/12` unverified GhostSearch baseline -> `12/12` verified/repaired/escalated).
+Run: `npm run build && SURFACE_KARYA_REPO_PATH=/path/to/surface-karya node integrations/surface-karya/example.mjs`
+
 ---
 
 ## 👤 Author & Support
