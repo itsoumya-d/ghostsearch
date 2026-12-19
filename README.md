@@ -963,6 +963,27 @@ Run: `npm run build && SURFACE_KARYA_REPO_PATH=/path/to/surface-karya node integ
 
 ---
 
+## Multimodal Citation & Access Guard
+
+After this, a platform engineer can verify agent citations against source documents, tenant/clearance policies, allowed modalities (`text`, `image`, `audio`, `map`, `video`, `satellite`), and explicit numeric units—and build a bounded, tenant-scoped context window—with one command.
+
+Measured with `npm run build && node --input-type=module -e 'import { measureCitationGuardEval } from "./dist/index.mjs"; console.log(measureCitationGuardEval());'`:
+- **Invalid, cross-tenant, ungrounded, and unit-less citations refused (`totalBad = 8`):** `0/8` before -> **`8/8` after** (`validRetained: 4/4`).
+
+```ts
+import { verifyCitations, buildGroundedContext } from 'ghostsearch';
+
+const docs = [{ id: 's1', title: 'Radar Log', content: 'North sector recorded 12.5 km visibility.', tenantId: 'org-a', modality: 'satellite', clearanceLevel: 1, tags: ['verified'] }];
+const policy = { tenantId: 'org-a', maxClearanceLevel: 2, requiredTags: ['verified'], allowedModalities: ['satellite', 'audio', 'text'] };
+const ctx = buildGroundedContext(docs, policy, 1000);
+const report = verifyCitations(docs, [{ claimId: 'c1', sourceId: 's1', quote: '12.5 km visibility', metricValue: '12.5 km' }], policy);
+console.log(report.verifiedCount, report.blockedLeakCount, ctx.includedIds);
+```
+
+**Limits:** Performs synchronous in-memory string normalization, tenant/clearance tag checks, and regex unit checks; semantic paraphrase matching, cryptographic token verification, and remote blob streaming are outside this module.
+
+---
+
 ## 👤 Author & Support
 
 Created and maintained by **Soumya Debnath**.
