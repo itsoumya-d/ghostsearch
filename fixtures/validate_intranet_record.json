@@ -1,0 +1,281 @@
+{
+  "unit": "validate_intranet_record",
+  "source": "src/intranet-portal.ts:validateIntranetRecord",
+  "cases": [
+    {
+      "name": "directory_basic",
+      "args": [
+        {
+          "id": "dir-1",
+          "kind": "directory",
+          "title": " Alice Chen ",
+          "body": "Staff Engineer",
+          "allowedRoles": [
+            " employee ",
+            "admin"
+          ],
+          "updatedAtMs": 1700000000000
+        }
+      ],
+      "expected": {
+        "id": "dir-1",
+        "kind": "directory",
+        "title": "Alice Chen",
+        "body": "Staff Engineer",
+        "allowedRoles": [
+          "employee",
+          "admin"
+        ],
+        "updatedAtMs": 1700000000000
+      }
+    },
+    {
+      "name": "knowledge_doc",
+      "args": [
+        {
+          "id": "doc-2",
+          "kind": "knowledge_doc",
+          "title": "Runbook",
+          "body": "Restart steps",
+          "allowedRoles": [
+            "sre"
+          ],
+          "updatedAtMs": 1700000100000
+        }
+      ],
+      "expected": {
+        "id": "doc-2",
+        "kind": "knowledge_doc",
+        "title": "Runbook",
+        "body": "Restart steps",
+        "allowedRoles": [
+          "sre"
+        ],
+        "updatedAtMs": 1700000100000
+      }
+    },
+    {
+      "name": "announcement",
+      "args": [
+        {
+          "id": "ann-3",
+          "kind": "announcement",
+          "title": "All Hands",
+          "body": "Friday 10am",
+          "allowedRoles": [
+            "all"
+          ],
+          "updatedAtMs": 1700000200000
+        }
+      ],
+      "expected": {
+        "id": "ann-3",
+        "kind": "announcement",
+        "title": "All Hands",
+        "body": "Friday 10am",
+        "allowedRoles": [
+          "all"
+        ],
+        "updatedAtMs": 1700000200000
+      }
+    },
+    {
+      "name": "approval_request",
+      "args": [
+        {
+          "id": "apr-4",
+          "kind": "approval_request",
+          "title": "Budget",
+          "body": "Q1 spend",
+          "allowedRoles": [
+            "finance",
+            "vp"
+          ],
+          "updatedAtMs": 1700000300000
+        }
+      ],
+      "expected": {
+        "id": "apr-4",
+        "kind": "approval_request",
+        "title": "Budget",
+        "body": "Q1 spend",
+        "allowedRoles": [
+          "finance",
+          "vp"
+        ],
+        "updatedAtMs": 1700000300000
+      }
+    },
+    {
+      "name": "onboarding_flow",
+      "args": [
+        {
+          "id": "onb-5",
+          "kind": "onboarding_flow",
+          "title": "Day 1",
+          "body": "Laptop setup",
+          "allowedRoles": [
+            "new_hire"
+          ],
+          "updatedAtMs": 1700000400000
+        }
+      ],
+      "expected": {
+        "id": "onb-5",
+        "kind": "onboarding_flow",
+        "title": "Day 1",
+        "body": "Laptop setup",
+        "allowedRoles": [
+          "new_hire"
+        ],
+        "updatedAtMs": 1700000400000
+      }
+    },
+    {
+      "name": "trimmed_id_body",
+      "args": [
+        {
+          "id": "  rec-6  ",
+          "kind": "directory",
+          "title": "Bob",
+          "body": "  Payments  ",
+          "allowedRoles": [
+            "  eng  "
+          ],
+          "updatedAtMs": 1700000500000
+        }
+      ],
+      "expected": {
+        "id": "rec-6",
+        "kind": "directory",
+        "title": "Bob",
+        "body": "Payments",
+        "allowedRoles": [
+          "eng"
+        ],
+        "updatedAtMs": 1700000500000
+      }
+    },
+    {
+      "name": "empty_roles",
+      "args": [
+        {
+          "id": "e-1",
+          "kind": "directory",
+          "title": "T",
+          "body": "B",
+          "allowedRoles": [],
+          "updatedAtMs": 100
+        }
+      ],
+      "error": "IntranetPortalError"
+    },
+    {
+      "name": "zero_timestamp",
+      "args": [
+        {
+          "id": "z-1",
+          "kind": "knowledge_doc",
+          "title": "Genesis",
+          "body": "Initial doc",
+          "allowedRoles": [
+            "reader"
+          ],
+          "updatedAtMs": 0
+        }
+      ],
+      "expected": {
+        "id": "z-1",
+        "kind": "knowledge_doc",
+        "title": "Genesis",
+        "body": "Initial doc",
+        "allowedRoles": [
+          "reader"
+        ],
+        "updatedAtMs": 0
+      }
+    },
+    {
+      "name": "limit_max_safe_ts",
+      "args": [
+        {
+          "id": "l-1",
+          "kind": "announcement",
+          "title": "Far future",
+          "body": "Boundary",
+          "allowedRoles": [
+            "all"
+          ],
+          "updatedAtMs": 9007199254740991
+        }
+      ],
+      "expected": {
+        "id": "l-1",
+        "kind": "announcement",
+        "title": "Far future",
+        "body": "Boundary",
+        "allowedRoles": [
+          "all"
+        ],
+        "updatedAtMs": 9007199254740991
+      }
+    },
+    {
+      "name": "negative_timestamp",
+      "args": [
+        {
+          "id": "n-1",
+          "kind": "directory",
+          "title": "Past",
+          "body": "Bad ts",
+          "allowedRoles": [
+            "all"
+          ],
+          "updatedAtMs": -1
+        }
+      ],
+      "error": "IntranetPortalError"
+    },
+    {
+      "name": "unicode_fields",
+      "args": [
+        {
+          "id": "u-1",
+          "kind": "knowledge_doc",
+          "title": "日本語タイトル",
+          "body": "Résumé — café 🚀",
+          "allowedRoles": [
+            "全球"
+          ],
+          "updatedAtMs": 42
+        }
+      ],
+      "expected": {
+        "id": "u-1",
+        "kind": "knowledge_doc",
+        "title": "日本語タイトル",
+        "body": "Résumé — café 🚀",
+        "allowedRoles": [
+          "全球"
+        ],
+        "updatedAtMs": 42
+      }
+    },
+    {
+      "name": "invalid_kind",
+      "args": [
+        {
+          "id": "i-1",
+          "kind": "secret_vault",
+          "title": "Oops",
+          "body": "Wrong kind",
+          "allowedRoles": [
+            "admin"
+          ],
+          "updatedAtMs": 10
+        }
+      ],
+      "error": "IntranetPortalError"
+    }
+  ]
+}
