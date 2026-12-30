@@ -1037,3 +1037,13 @@ Measured on the 8-case suite (`measureEventQueueGateSuite`): accept-all baseline
 📧 [soumyadebnath1619@gmail.com](mailto:soumyadebnath1619@gmail.com) · 🐙 [github.com/itsoumya-d](https://github.com/itsoumya-d)
 
 © 2024-2026 Soumya Debnath. All Rights Reserved.
+
+## Native core (Rust)
+
+`rust/validate_intranet_record` is the Rust version of `validateIntranetRecord` in `src/intranet-portal.ts`. It validates and trims intranet record fields, record kinds, allowed roles, and non-negative millisecond timestamps using only the Rust standard library.
+
+Why native: It runs without a Node runtime, enforces memory safety with `#![forbid(unsafe_code)]`, and exposes typed validation errors at compile time.
+
+Run its tests: `cd rust && cargo test --all`
+
+Parity: the Rust code and the original give the same answer on all 12 cases of `fixtures/validate_intranet_record.json`, which `scripts/native_fixtures.mjs` writes by running the original.
