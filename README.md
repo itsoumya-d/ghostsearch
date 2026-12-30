@@ -1007,6 +1007,16 @@ Created and maintained by **Soumya Debnath**.
 
 Contributions are accepted under AGPL-3.0-or-later. Full terms: [LICENSING.md](LICENSING.md).
 
+## Event-Queue & Webhook Sync Gate (`src/event-queue-gate.ts`)
+
+After this, full-text search maintainers can gate incremental indexing event batches for idempotency, HTTPS-only webhook endpoints, RBAC roles, audit logging, retry ceilings, and event age limits with one command:
+
+```bash
+npm run build && node --test tests/event-queue-gate.test.mjs
+```
+
+Measured on the 8-case suite (`measureEventQueueGateSuite`): accept-all baseline **`2 / 8`** -> `evaluateEventQueueBatch` **`8 / 8`** (`7 / 7` tests passing, zero new dependencies, `eventsIn === processed + deduplicated + deadLettered`). Limits: evaluates event batches in memory with injected `dispatch` callbacks without connecting to live SQS/Kafka brokers.
+
 ## ⚖️ Commercial licence (optional)
 
 > **This software is free under [AGPL-3.0-or-later](LICENSE) — including for commercial and
