@@ -18,6 +18,7 @@ export * from './workflow-grounding';
 export * from './release-readiness';
 export * from './intranet-portal';
 export * from './citation-guard';
+export * from './event-queue-gate';
 
 // NOTE: IndexBuilder is intentionally NOT exported here. It imports node:fs,
 // which breaks browser bundling for a library whose entire premise is running

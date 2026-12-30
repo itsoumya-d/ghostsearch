@@ -881,4 +881,131 @@ declare function measureIntranetGuardrailSuite(): Promise<{
     malformedRejected: number;
 }>;
 
-export { BAD_DECISION_INPUTS, type CandidateDecisionMetrics, type ConnectorSyncAlert, type ConnectorSyncPayload, type CorpusStats, DEFAULT_RUBRIC, DEFAULT_WORKER_TIMEOUT_MS, DocumentWorkflowEngine, type ElasticsearchBoolQuery, type ElasticsearchMatchQuery, type ElasticsearchMultiMatchQuery, type ElasticsearchQueryPayload, type ElasticsearchRangeQuery, type ElasticsearchTermQuery, type ElasticsearchTermsQuery, EmbeddingEngine, type EmbeddingEngineOptions, type EmbeddingResult, type ExplicitQuantityInput, type GenAICallKind, GenAIMetricsCollector, type GenAIMetricsSummary, type GenAISpan, GhostDocument, GhostSearch, GhostSearchOptions, GhostWorker, type GroundedCitation, type HybridSearchResult, type IngestLeadResult, IntranetPortalError, type IntranetPortalErrorCode, IntranetPortalIndex, type IntranetPortalOptions, type IntranetQueryResult, type IntranetRecord, type IntranetRecordKind, JUDGED_WORKFLOW_QUERIES, type JudgedWorkflowQuery, type LeadAlertEvent, type LeadRecord, type LeadSourceChannel, type ModelPricing, type ParsedElasticsearchQuery, type ProfilerOptions, type QuantityDimension, QueryDiagnosticsError, type QueryDiagnosticsReport, type QueryOutcomePrediction, type QueryProbeOutcome, type QueryProbeSpec, type QueryRunner, type ReleaseCandidateSpec, type ReleaseDecisionReport, type ReleaseEvaluationQuery, type ReleaseReadinessBudgets, ReleaseReadinessError, type ReleaseReadinessErrorCode, type ReleaseRunner, type RepairLedgerEntry, type RepairResult, type RubricCheck, type RubricConfig, SearchOptions, SearchResult, type SemanticSearchOptions, type ShardSearchResult, ShardedLeadRouter, type ShardedLeadRouterOptions, ShardedRouterError, type ShardedRouterErrorCode, type SsoPrincipal, type StepExtractor, type StepOutcome, type SystemDesignConsequence, type VectorEntry, VectorIndex, type VectorIndexOptions, type VectorSearchResult, type VerificationReport, VerifyRepairLoop, type WorkflowDocument, WorkflowGroundingError, type WorkflowRunResult, type WorkflowRunSpec, type WorkflowStepSpec, analyzeSystemConsequence, evaluateReleaseReadiness, evaluateShardRoutingGain, evaluateWorkflowGrounding, formatDiagnosticsMarkdown, formatQueryDSLSummary, measureIntranetGuardrailSuite, measureInvalidBudgetRefusals, parseElasticsearchDSL, parseExplicitQuantity, predictQueryOutcome, profileQueries, repairSearchResult, summariseGenAIMetrics, validateIntranetRecord, validatePrincipal, verifySearchResult };
+type CitationModality = 'text' | 'image' | 'audio' | 'map' | 'video' | 'satellite';
+interface SourceDocument {
+    id: string;
+    title: string;
+    content: string;
+    tenantId: string;
+    modality: CitationModality;
+    clearanceLevel?: number;
+    tags?: string[];
+}
+interface CitationClaim {
+    claimId: string;
+    sourceId: string;
+    quote: string;
+    metricValue?: string | number;
+    requireUnit?: boolean;
+}
+interface AccessPolicy {
+    tenantId: string;
+    maxClearanceLevel?: number;
+    requiredTags?: string[];
+    allowedModalities?: CitationModality[];
+}
+type CitationFailureCode = 'MISSING_SOURCE' | 'ACCESS_DENIED' | 'DISALLOWED_MODALITY' | 'UNGROUNDED_QUOTE' | 'MISSING_UNIT';
+interface CitationVerdict {
+    claimId: string;
+    sourceId: string;
+    verified: boolean;
+    code?: CitationFailureCode;
+    reason?: string;
+}
+interface GuardReport {
+    totalClaims: number;
+    verifiedCount: number;
+    rejectedCount: number;
+    groundingRate: number;
+    blockedLeakCount: number;
+    ungroundedQuoteCount: number;
+    unitViolationCount: number;
+    verdicts: CitationVerdict[];
+}
+interface GuardOptions {
+    timeoutMs?: number;
+    now?: () => number;
+    sourceLoader?: (sourceId: string) => SourceDocument | undefined;
+}
+interface GroundedContextResult {
+    context: string;
+    includedIds: string[];
+    excludedIds: string[];
+    charCount: number;
+}
+declare class CitationGuardError extends Error {
+    constructor(message: string);
+}
+declare function verifyCitations(documents: SourceDocument[], claims: CitationClaim[], policy?: AccessPolicy, options?: GuardOptions): GuardReport;
+declare function buildGroundedContext(documents: SourceDocument[], policy: AccessPolicy, maxChars?: number): GroundedContextResult;
+declare function formatGuardSummary(report: GuardReport): string;
+declare function measureCitationGuardEval(): {
+    baselineCaught: number;
+    guardedCaught: number;
+    totalBad: number;
+    validRetained: number;
+    totalValid: number;
+};
+
+/**
+ * Deterministic indexing event-queue, dead-letter, and webhook health gate
+ * for incremental full-text search index synchronization (browser & Node safe).
+ */
+type IndexEventAction = 'upsert' | 'delete';
+interface IndexSyncEvent {
+    eventId: string;
+    action: IndexEventAction;
+    documentId: string;
+    endpointUrl: string;
+    actorRole: string;
+    attempt: number;
+    ageSeconds: number;
+    auditLogged: boolean;
+    payload?: {
+        title: string;
+        content: string;
+    };
+}
+interface EventQueueLimits {
+    maxAttempts: number;
+    maxAgeSeconds: number;
+    maxQueueDepth: number;
+    allowedRoles: readonly string[];
+}
+interface EventGateDecision {
+    eventId: string;
+    documentId: string;
+    status: 'processed' | 'deduplicated' | 'dead_lettered';
+    reason: string | null;
+}
+interface EventQueueBatchReport {
+    eventsIn: number;
+    processed: number;
+    deduplicated: number;
+    deadLettered: number;
+    conservationOk: boolean;
+    decisions: EventGateDecision[];
+}
+declare class EventQueueError extends Error {
+    readonly code: string;
+    constructor(code: string, message: string);
+}
+declare class EventQueueDependencyError extends Error {
+    constructor(message: string);
+}
+declare const DEFAULT_EVENT_QUEUE_LIMITS: EventQueueLimits;
+/**
+ * Evaluate a batch of indexing sync events, enforcing idempotency, RBAC, TLS,
+ * audit logging, retry bounds, and queue-depth ceilings before invoking `dispatch`.
+ */
+declare function evaluateEventQueueBatch(events: readonly IndexSyncEvent[], options?: {
+    limits?: Partial<EventQueueLimits>;
+    dispatch?: (event: IndexSyncEvent) => void;
+}): EventQueueBatchReport;
+declare function measureEventQueueGateSuite(): {
+    totalCases: number;
+    baselineMatched: number;
+    gatedMatched: number;
+};
+
+export { type AccessPolicy, BAD_DECISION_INPUTS, type CandidateDecisionMetrics, type CitationClaim, type CitationFailureCode, CitationGuardError, type CitationModality, type CitationVerdict, type ConnectorSyncAlert, type ConnectorSyncPayload, type CorpusStats, DEFAULT_EVENT_QUEUE_LIMITS, DEFAULT_RUBRIC, DEFAULT_WORKER_TIMEOUT_MS, DocumentWorkflowEngine, type ElasticsearchBoolQuery, type ElasticsearchMatchQuery, type ElasticsearchMultiMatchQuery, type ElasticsearchQueryPayload, type ElasticsearchRangeQuery, type ElasticsearchTermQuery, type ElasticsearchTermsQuery, EmbeddingEngine, type EmbeddingEngineOptions, type EmbeddingResult, type EventGateDecision, type EventQueueBatchReport, EventQueueDependencyError, EventQueueError, type EventQueueLimits, type ExplicitQuantityInput, type GenAICallKind, GenAIMetricsCollector, type GenAIMetricsSummary, type GenAISpan, GhostDocument, GhostSearch, GhostSearchOptions, GhostWorker, type GroundedCitation, type GroundedContextResult, type GuardOptions, type GuardReport, type HybridSearchResult, type IndexEventAction, type IndexSyncEvent, type IngestLeadResult, IntranetPortalError, type IntranetPortalErrorCode, IntranetPortalIndex, type IntranetPortalOptions, type IntranetQueryResult, type IntranetRecord, type IntranetRecordKind, JUDGED_WORKFLOW_QUERIES, type JudgedWorkflowQuery, type LeadAlertEvent, type LeadRecord, type LeadSourceChannel, type ModelPricing, type ParsedElasticsearchQuery, type ProfilerOptions, type QuantityDimension, QueryDiagnosticsError, type QueryDiagnosticsReport, type QueryOutcomePrediction, type QueryProbeOutcome, type QueryProbeSpec, type QueryRunner, type ReleaseCandidateSpec, type ReleaseDecisionReport, type ReleaseEvaluationQuery, type ReleaseReadinessBudgets, ReleaseReadinessError, type ReleaseReadinessErrorCode, type ReleaseRunner, type RepairLedgerEntry, type RepairResult, type RubricCheck, type RubricConfig, SearchOptions, SearchResult, type SemanticSearchOptions, type ShardSearchResult, ShardedLeadRouter, type ShardedLeadRouterOptions, ShardedRouterError, type ShardedRouterErrorCode, type SourceDocument, type SsoPrincipal, type StepExtractor, type StepOutcome, type SystemDesignConsequence, type VectorEntry, VectorIndex, type VectorIndexOptions, type VectorSearchResult, type VerificationReport, VerifyRepairLoop, type WorkflowDocument, WorkflowGroundingError, type WorkflowRunResult, type WorkflowRunSpec, type WorkflowStepSpec, analyzeSystemConsequence, buildGroundedContext, evaluateEventQueueBatch, evaluateReleaseReadiness, evaluateShardRoutingGain, evaluateWorkflowGrounding, formatDiagnosticsMarkdown, formatGuardSummary, formatQueryDSLSummary, measureCitationGuardEval, measureEventQueueGateSuite, measureIntranetGuardrailSuite, measureInvalidBudgetRefusals, parseElasticsearchDSL, parseExplicitQuantity, predictQueryOutcome, profileQueries, repairSearchResult, summariseGenAIMetrics, validateIntranetRecord, validatePrincipal, verifyCitations, verifySearchResult };
